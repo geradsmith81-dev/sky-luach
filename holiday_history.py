@@ -285,11 +285,14 @@ _RULES = [
 ]
 
 
+PLACE: dict = {}   # resting places of the hillula figures (key -> (short, Hebrew, note))
+
 # hillula days: one history per tzaddik (hillulot.py), matched before the general rules
 try:
     import hillulot as _hl
     _hH, _hR = _hl.history_entries()
     H.update(_hH)
+    PLACE = _hl.PLACE
     _RULES[:0] = _hR
 except Exception:      # the calendar still works without the hillula module
     pass
@@ -307,7 +310,17 @@ def body_html(key: str) -> str:
     title, he, text, src = H[key]
     return (f"<div class='sl-pop-title'>{html.escape(title)} <span class='sl-he-i' lang='he' dir='rtl'>"
             f"{html.escape(he)}</span></div><div class='sl-pop-text'>{html.escape(text)}</div>"
+            + _place_html(key) +
             f"<div class='sl-pop-src'>Sources: {html.escape(src)}</div>")
+
+
+def _place_html(key: str) -> str:
+    p = PLACE.get(key)
+    if not p:
+        return ""
+    short, he, note = p
+    return (f"<div class='sl-pop-text' style='margin-top:.35rem'><b>Resting place:</b> {html.escape(short)} "
+            f"<span class='sl-he-i' lang='he' dir='rtl'>{html.escape(he)}</span>. {html.escape(note)}</div>")
 
 
 def clickable(name: str, chip_html: str, align_right: bool = False) -> str:

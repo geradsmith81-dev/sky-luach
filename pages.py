@@ -845,8 +845,11 @@ def render_about(ctx):
     for t in sorted(hl.T, key=lambda t: (order.index(t.month), t.day)):
         title, he, text, src = hh.H[f"hillula_{t.key}"]
         mname = "Adar II (Adar in an ordinary year)" if t.month == fc.ADAR_II else fc.MONTH_NAMES[t.month]
+        place = hl.resting_place(t.key)
         with st.expander(f"{t.day} {mname} — {title} · {he}"):
             st.markdown(text)
+            if place:
+                st.markdown(f"**Resting place:** {place[0]} · {place[1]}. {place[2]}")
             st.caption(f"Sources: {src}")
     try:
         lo, hi = se.ephemeris_range()

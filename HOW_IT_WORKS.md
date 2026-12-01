@@ -101,7 +101,7 @@ On the Today page, choose **Torah reading · קריאת התורה** at the top.
 
 A *hillula* is the anniversary of the passing of a great *tzaddik*. The word comes from the Zohar, which calls the death of Rabbi Shimon bar Yochai a wedding feast. Visits to the grave, candles, study and festive meals on these days are strong customs among Sephardi and Mizrahi Jews, above all Moroccan Jews, and among Chasidim. Other communities mark some of them in study and prayer.
 
-The app shows 36 hillula days, from Miriam, Moses and King David to the Baba Sali and Rabbi Ovadia Yosef. Click one for a short history with sources; the same histories are listed at the end of this page. The rules:
+The app shows 36 hillula days, from Miriam, Moses and King David to the Baba Sali and Rabbi Ovadia Yosef. Click one for a short history with sources and the place where the figure is buried. The same histories are listed at the end of this page. Where a burial site is only traditional (Joshua, Samuel, Aaron, King David, the Rambam), disputed (Rachel, the Ramchal, the Ben Ish Chai), lost (Rashi) or unknown (Miriam, Moses), the note says so. The rules:
 
 - Each day falls on its Hebrew date and is never moved for Shabbat.
 - A figure who died in a known year is shown only from the following year.

@@ -15,6 +15,7 @@ Rules used here
 * The biblical dates follow the list of fasts for the righteous in the Shulchan Aruch (Orach Chayim 580:2),
   the Torah itself (Aaron), the Talmud (Moses, David) or long tradition (Rachel, Rabbi Meir, Rabbi Shimon bar
   Yochai, Rabbi Yehuda HaNasi).
+* Each entry gives the resting place. Where the site is traditional, disputed or lost, the note says so.
 * Shown in the fixed, observed and Early Temple Period calendars. Karaites and Samaritans do not keep them.
 """
 from __future__ import annotations
@@ -132,8 +133,7 @@ T = [
     Tzaddik("ramchal", IYYAR, 26, "The Ramchal (Rabbi Moshe Chaim Luzzatto)", "הרמח״ל", 5506, "1707–1746",
             "A poet, dramatist and kabbalist from Padua whose mystical writings drew the opposition of the Venetian "
             "rabbis. He moved to Amsterdam and then to Acre, where he died of plague. His ethical guide, Mesillat "
-            "Yesharim ('The Path of the Upright'), became a classic of the Musar movement. Tradition places his "
-            "grave in Tiberias.",
+            "Yesharim ('The Path of the Upright'), became a classic of the Musar movement.",
             "Luzzatto, Mesillat Yesharim (Amsterdam, 1740); J. Garb, Kabbalist in the Heart of the Storm (2014)"),
     Tzaddik("besht", SIVAN, 6, "The Baal Shem Tov", "הבעל שם טוב", 5520, "c. 1700–1760",
             "Rabbi Israel ben Eliezer, healer and teacher of Medzhybizh in Podolia (now Ukraine), and the founder "
@@ -236,6 +236,116 @@ T = [
             "was the spiritual leader of the Shas party. His funeral was among the largest in Israel's history.",
             "Ovadia Yosef, Yabia Omer; Yechaveh Da'at"),
 ]
+# Resting places: (short English, Hebrew, fuller note). Traditional or disputed sites are marked as such.
+BURIAL = {
+    "miriam": ("Kadesh; the grave is unknown", "קדש",
+               "At Kadesh in the wilderness of Zin (Num 20:1). Kadesh-barnea is usually identified with Ein "
+               "el-Qudeirat in north-eastern Sinai, but no grave of Miriam is known there."),
+    "joshua": ("Timnath-serah; by tradition Kifl Haris", "תמנת סרח",
+               "The Bible names Timnath-serah in the hill country of Ephraim (Josh 24:30). Jewish tradition shows "
+               "the grave at Kifl Haris in Samaria, near Ariel; some scholars prefer Khirbet Tibnah, a few "
+               "kilometres to the west."),
+    "samuel": ("Ramah; by tradition Nebi Samwil", "נבי סמואל",
+               "The Bible says he was buried at his home in Ramah (1 Sam 25:1). Since the Middle Ages the tomb has "
+               "been shown at Nebi Samwil, on the hill north of Jerusalem, in a building that was a Crusader church "
+               "and is now a mosque, with a synagogue below."),
+    "aaron": ("Mount Hor; by tradition Jabal Harun near Petra", "הר ההר",
+              "On Mount Hor at the border of Edom (Num 20:22–29); Deuteronomy 10:6 names Moserah instead. Tradition "
+              "identifies Mount Hor with Jabal Harun near Petra in Jordan, crowned by a small Mamluk-period shrine."),
+    "moses": ("Unknown, in the land of Moab", "לא ידע איש את קברתו",
+              "In the valley in the land of Moab opposite Beth-peor, and 'no one knows his burial place to this day' "
+              "(Deut 34:6). The Muslim shrine of Nabi Musa near Jericho honours him but is not a Jewish tradition."),
+    "rachel": ("Rachel's Tomb, Bethlehem", "קבר רחל",
+               "'On the way to Ephrath, that is Bethlehem' (Gen 35:19). The domed tomb at the northern entrance to "
+               "Bethlehem has been visited since at least the 4th century (the Bordeaux Pilgrim, 333 CE). 1 Samuel "
+               "10:2 instead places it at Zelzah on the border of Benjamin, north of Jerusalem, and some scholars "
+               "follow that."),
+    "david": ("City of David; by tradition Mount Zion", "עיר דוד · הר ציון",
+              "'Buried in the City of David' (1 Kgs 2:10), the original hill of Jerusalem south of the Temple Mount; "
+              "the royal tombs have never been found. The cenotaph on Mount Zion, below the Room of the Last Supper, "
+              "is a medieval identification."),
+    "rabbi_meir": ("Tiberias", "טבריה",
+                   "Tiberias, on the slope above the hot springs of Hamat by the Sea of Galilee, where a domed tomb "
+                   "with Sephardi and Ashkenazi synagogues stands."),
+    "rashbi": ("Meron", "מירון",
+               "Meron in the Upper Galilee, beside his son Rabbi Elazar. Pilgrims are recorded at the site from the "
+               "12th century. In 2021, 45 people died in a crush at the Lag BaOmer celebration there."),
+    "rabbi": ("Beit She'arim", "בית שערים",
+              "Beit She'arim in the Lower Galilee, according to the Talmud (Ketubot 103b). The necropolis is a UNESCO "
+              "World Heritage Site, and Catacomb 14 has been proposed as his family's tomb. Another tradition shows "
+              "his grave at Sepphoris (Tzippori)."),
+    "rashi": ("Troyes, France; the grave is lost", "טרואה",
+              "Troyes in Champagne. The medieval Jewish cemetery was destroyed after the Jews were expelled and was "
+              "later built over. Burials found in 2021 confirm its site near the Théâtre de Champagne, where the "
+              "'Sphère Rachi' monument (1990) stands. Rashi's own grave has not been identified."),
+    "rambam": ("Tiberias, by tradition", "טבריה",
+               "He died in Fustat (Old Cairo). According to tradition his body was carried to Tiberias, where his "
+               "tomb is visited today; where he was first buried is not documented."),
+    "karo": ("Old cemetery of Safed", "צפת",
+             "The old cemetery of Safed, on the slope below the old city."),
+    "ari": ("Old cemetery of Safed", "צפת",
+            "The old cemetery of Safed. His grave, and the spring-fed 'mikveh of the Ari' nearby, are visited all year."),
+    "or_hachaim": ("Mount of Olives, Jerusalem", "הר הזיתים",
+                   "The Mount of Olives, Jerusalem."),
+    "ramchal": ("Tiberias, by tradition; or Kafr Yasif", "טבריה · כפר יאסיף",
+                "Tradition places his grave in Tiberias, beside Rabbi Akiva. Most historians think he was buried in the Jewish cemetery of Kafr Yasif, which served the Jews of Acre."),
+    "besht": ("Medzhybizh, Ukraine", "מז'יבוז'",
+              "The old Jewish cemetery of Medzhybizh in Podolia, Ukraine, in an ohel (grave house)."),
+    "maggid": ("Annopol (Anipoli), Ukraine", "אניפולי",
+               "Annopol (Anipoli), Ukraine, where he had moved a few months before his death. He shares an ohel with "
+               "his disciples Rabbi Zusha of Anipoli and Rabbi Yehuda Leib HaKohen. The cemetery was destroyed in "
+               "the Second World War, and the graves were later restored."),
+    "elimelech": ("Leżajsk, Poland", "ליז'נסק",
+                  "The old Jewish cemetery of Leżajsk, south-eastern Poland, in an ohel."),
+    "rashash": ("Mount of Olives, Jerusalem", "הר הזיתים",
+                "The Mount of Olives, Jerusalem."),
+    "gra": ("Vilnius, Lithuania", "וילנה",
+            "First buried in the old Jewish cemetery of Šnipiškės. When the Soviet authorities closed it, his remains "
+            "were moved in 1950 to the Užupis cemetery, and about 1963 to the Jewish cemetery on Sudervės road, "
+            "where his ohel now stands."),
+    "berditchev": ("Berdychiv, Ukraine", "ברדיטשוב",
+                   "The old Jewish cemetery of Berdychiv, Ukraine, in an ohel."),
+    "chatam_sofer": ("Bratislava (Pressburg), Slovakia", "פרשבורג",
+                     "Bratislava, in the underground Chatam Sofer Memorial. When the old cemetery was cleared for a "
+                     "tram tunnel during the Second World War, the section with the rabbis' graves was kept below "
+                     "street level."),
+    "nachman": ("Uman, Ukraine", "אומן",
+                "Uman, Ukraine, in the old Jewish cemetery, where he had asked to be buried among the victims of "
+                "the 1768 massacre."),
+    "alter_rebbe": ("Hadiach, Ukraine", "האדיטש",
+                    "Hadiach (Haditch), Ukraine, in an ohel."),
+    "pinto": ("Essaouira (Mogador), Morocco", "מוגדור",
+              "The old Jewish cemetery of Essaouira (Mogador), Morocco, by the sea wall."),
+    "abir_yaakov": ("Damanhur, Egypt", "דמנהור",
+                    "Damanhur in the Nile Delta, Egypt, where he died on his way to the Land of Israel."),
+    "salanter": ("Kaliningrad (Königsberg), Russia", "קניגסברג",
+                 "The old Jewish cemetery of Königsberg, now Kaliningrad, Russia. The exact grave was lost after "
+                 "the Second World War and identified again only in the 2000s; an ohel now stands over it."),
+    "ben_ish_chai": ("Baghdad, Iraq", "בגדאד",
+                     "Baghdad, buried the night he died, after his body was brought back from a pilgrimage to the "
+                     "tomb of Ezekiel. A claim that he was later reburied on the Mount of Olives is disputed."),
+    "chofetz_chaim": ("Radun, Belarus", "ראדין",
+                      "The Jewish cemetery of Radun (Raduń), Belarus, in an ohel."),
+    "rav_kook": ("Mount of Olives, Jerusalem", "הר הזיתים",
+                 "The Mount of Olives, Jerusalem."),
+    "rayatz": ("Queens, New York (the Ohel)", "קווינס, ניו יורק",
+               "The Old Montefiore Cemetery in Queens, New York, in the Ohel, where his son-in-law, the seventh "
+               "Rebbe, was later buried beside him."),
+    "baba_sali": ("Netivot, Israel", "נתיבות",
+                  "Netivot in the northern Negev, Israel, in a large tomb complex."),
+    "feinstein": ("Har HaMenuchot, Jerusalem", "הר המנוחות",
+                  "Har HaMenuchot cemetery, Jerusalem."),
+    "rebbe": ("Queens, New York (the Ohel)", "קווינס, ניו יורק",
+              "The Ohel in the Old Montefiore Cemetery, Queens, New York, beside his father-in-law, the sixth Rebbe."),
+    "ovadia": ("Sanhedria cemetery, Jerusalem", "סנהדריה",
+               "The Sanhedria cemetery, Jerusalem."),
+}
+
+
+def resting_place(key: str) -> tuple[str, str, str] | None:
+    return BURIAL.get(key)
+
+
 BY_KEY = {t.key: t for t in T}
 KIND = "hillula"
 
@@ -265,10 +375,16 @@ def for_year(year: int, to_greg, is_leap, make_hdate) -> list:
         if g is None:
             continue
         note = t.era if t.era != "biblical" else "biblical"
+        bp = BURIAL.get(t.key)
+        if bp:
+            note += f" · resting place: {bp[0]}"
         if leap and t.month == ADAR:
             note += "; leap year: shown in Adar I (Ashkenazi custom), Sephardim keep it in Adar II"
         out.append(Holiday(g, chip_name(t), f"הילולת {t.he}", KIND, make_hdate(year, m, t.day), note))
     return out
+
+
+PLACE: dict = {}      # holiday_history key -> resting place, filled by history_entries()
 
 
 def history_entries() -> tuple[dict, list]:
@@ -278,5 +394,7 @@ def history_entries() -> tuple[dict, list]:
         k = f"hillula_{t.key}"
         H[k] = (f"Hillula of {t.name}" + (f" ({t.era})" if t.era != "biblical" else ""), f"הילולת {t.he}",
                 t.text, t.sources)
+        if t.key in BURIAL:
+            PLACE[k] = BURIAL[t.key]
         rules.append((chip_name(t), k))
     return H, rules
