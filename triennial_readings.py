@@ -93,12 +93,14 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import logging
 import os
 from functools import lru_cache
 
 import fixed_calendar as fc
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
+log = logging.getLogger("skyluach.readings")
 DATA_FILE = os.path.join(_HERE, "data", "readings", "triennial_sedarim.json")
 NISAN, TISHREI, SIVAN = 1, 7, 3
 
@@ -150,7 +152,8 @@ class _CalInfo:
         for y in [years[0] - 1] + years + [years[-1] + 1]:
             try:
                 hols = cal.holidays_for_year(y)
-            except Exception:
+            except Exception:      # a year at the edge of the table: skip it, but keep the reason
+                log.warning("No holidays for year %s", y, exc_info=True)
                 continue
             for h in hols:
                 name = h.name
@@ -169,12 +172,14 @@ class _CalInfo:
         try:
             return self.cal.to_gregorian(y, m, d)
         except Exception:
+            log.warning("No date for %s-%s-%s", y, m, d, exc_info=True)
             return None
 
     def _four(self, y):
         try:
             months = [m.month for m in self.cal.year_months(y)]
         except Exception:
+            log.warning("No months for year %s", y, exc_info=True)
             return
         adar = 13 if 13 in months else 12
         a1, a13, n1 = self._g(y, adar, 1), self._g(y, adar, 13), self._g(y, NISAN, 1)
@@ -207,7 +212,6 @@ def _first_ordinary_on_or_after(info: _CalInfo, d: _dt.date) -> _dt.date:
 
 
 def _cycle_starts(info: _CalInfo, start: str, length: str) -> list[_dt.date]:
-    cal = info.cal
     out = []
     for y in range(5600, 5920):
         if length == "3.5":

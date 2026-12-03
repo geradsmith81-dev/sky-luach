@@ -26,11 +26,10 @@ import bisect
 from datetime import date, timedelta
 from functools import lru_cache
 
-import pandas as pd
 
 import fixed_calendar as fc
 import observed_calendar as oc
-from fixed_calendar import TISHREI, ADAR, ADAR_II
+from fixed_calendar import TISHREI
 
 LEAP_RULES = {
     "equinox": "Spring equinox rule (same marker and day as the observed calendar)",

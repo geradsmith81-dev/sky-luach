@@ -1,0 +1,47 @@
+UPLOAD THESE FILES (read first)
+
+Upload everything in this folder to the GitHub repository sky-luach with "Add file" > "Upload files",
+including the folder "sharedcore", then reboot the app on share.streamlit.io.
+Full steps: "Sky Luach update - install steps.txt", part 2.
+
+Changed (19):
+    app.py
+    calendars.py
+    data/crescents_jerusalem.csv.gz
+    desktop.py
+    device.py
+    fixed_calendar.py
+    hillulot.py
+    holiday_history.py
+    ornaments.py
+    pages.py
+    pretemple_calendar.py
+    rabbinic_readings.py
+    readings.py
+    samaritan_calendar.py
+    samaritan_readings.py
+    sky_engine.py
+    sky_layer.py
+    traditions.py
+    triennial_readings.py
+New (16):
+    app_spec.py
+    sharedcore/PINNED.txt
+    sharedcore/__init__.py
+    sharedcore/appspec.py
+    sharedcore/atomic.py
+    sharedcore/bootstrap.py
+    sharedcore/compat.py
+    sharedcore/desktop.py
+    sharedcore/device.py
+    sharedcore/ics.py
+    sharedcore/integrity.py
+    sharedcore/launcher.py
+    sharedcore/locks.py
+    sharedcore/qr_code.py
+    sharedcore/share_window.pyw
+    sharedcore/ui.py
+Unchanged (36): the other files.
+
+.streamlit/config.toml is unchanged in this update. GitHub's upload page skips it; create it once by hand
+from "config.toml for GitHub (paste).txt" if the repository does not have it yet (it did not on 2 Dec 2026).

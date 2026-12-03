@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import html
-import io
+import logging
 import os
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -26,6 +26,7 @@ import readings as rdg
 from hebrew_names import bi, bt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+log = logging.getLogger("skyluach.pages")
 WEEK = hn.GRID_WEEK
 MOON_ICON = {"New moon": "🌑", "First quarter": "🌓", "Full moon": "🌕", "Last quarter": "🌗"}
 
@@ -48,6 +49,7 @@ def sky_ok() -> bool:
         se.load()
         return True
     except Exception as exc:
+        log.warning("The JPL ephemeris could not be loaded", exc_info=True)
         st.warning(f"Sunset times and the Moon need the JPL file de440s.bsp, which could not be loaded: {exc}. "
                    "The calendars still work.")
         return False
@@ -253,7 +255,6 @@ def render_today(ctx):
     hol = [h for h in view.holidays_between(today, today + timedelta(days=75), rosh_chodesh=True)
            if h.kind not in ("omer",)]
     if hol:
-        other = other_view(view, ctx)
         rows = []
         for h in hol[:12]:
             rows.append(f"<tr><td>{h.date:%a %d %b}</td><td>{hh.clickable(h.name, theme.chip(h.kind, h.name, h.hebrew))}</td>"
@@ -310,6 +311,11 @@ def render_month(ctx):
 
     days = [m.start + timedelta(days=i) for i in range(m.length)]
     have_sky = sky_ok()
+    if have_sky:
+        sky_lo, sky_hi = se.ephemeris_range()
+        if m.start < sky_lo or m.end > sky_hi:      # first and last months of the fixed calendar (SB-008)
+            st.caption(f"Sunset times and Moon phases are shown from {sky_lo:%d %b %Y} to {sky_hi:%d %b %Y}, the "
+                       "range of the NASA JPL astronomy file. Days of this month outside it have none.")
     z = zmanim(place["lat"], place["lon"], place["tz"], m.start, m.end, ctx["candle"]) if have_sky else {}
     moon = moon_days(m.start, m.end, place["tz"]) if have_sky else {}
     hol = {}
@@ -382,10 +388,15 @@ def render_month(ctx):
             diff = mi["molad_minus_true_h"]
             body = (f"<div>{bt('molad').capitalize()} (mean new moon) of {bi(m.name, m.name_he)}: <b>{molad_local:%A %d %b %Y}, "
                     f"{molad_local:%H:%M} and {mt['rem_parts']} parts</b> Jerusalem mean time "
-                    f"<span class='sl-muted'>(traditional count: {mt['hours_from_6pm']} h {mt['parts']} parts after 6 pm)</span></div>"
-                    f"<div>True new moon (JPL DE440s): <b>{mi['conjunction_utc'].astimezone(tz):%A %d %b %Y, %H:%M}</b> your time</div>"
-                    f"<div class='sl-muted'>The molad is {abs(diff):.1f} hours {'after' if diff > 0 else 'before'} the true conjunction. "
-                    "The fixed calendar uses the molad, never the observed Moon.</div>")
+                    f"<span class='sl-muted'>(traditional count: {mt['hours_from_6pm']} h {mt['parts']} parts after 6 pm)</span></div>")
+            if mi["conjunction_utc"] is None:       # before the JPL file begins (Tevet 5610; SB-008)
+                body += ("<div class='sl-muted'>The true new moon of this month is outside the range of the NASA JPL "
+                         "astronomy file, so it is not shown. The fixed calendar uses the molad, never the observed "
+                         "Moon.</div>")
+            else:
+                body += (f"<div>True new moon (JPL DE440s): <b>{mi['conjunction_utc'].astimezone(tz):%A %d %b %Y, %H:%M}</b> your time</div>"
+                         f"<div class='sl-muted'>The molad is {abs(diff):.1f} hours {'after' if diff > 0 else 'before'} the true conjunction. "
+                         "The fixed calendar uses the molad, never the observed Moon.</div>")
             st.html(card("How this month began · מולד החודש", body))
     elif view.kind == cv.SAMARITAN:
         mo = view.cal.month_of(m.start)
@@ -521,7 +532,7 @@ def pesach_series(kind, a, b, c):
 
 
 def render_compare(ctx):
-    fixed, obs, pre = ctx["fixed"], ctx["observed"], ctx["pretemple"]
+    obs, pre = ctx["observed"], ctx["pretemple"]
     st.html("<div class='sl-muted'>All three calendars side by side. The fixed calendar is shown with the Israel holiday "
             "scheme, so every calendar has one-day festivals. Differences are in days relative to the fixed calendar.</div>")
     common = [y for y in obs.years() if y in set(pre.years())]
@@ -605,7 +616,7 @@ def render_compare(ctx):
     ax.tick_params(colors=theme.TEXT)
     for sp in ax.spines.values():
         sp.set_color(theme.MUTED)
-    leg = ax.legend(facecolor=theme.CARD, edgecolor=theme.MUTED, labelcolor=theme.TEXT, fontsize=8)
+    ax.legend(facecolor=theme.CARD, edgecolor=theme.MUTED, labelcolor=theme.TEXT, fontsize=8)
     fig.tight_layout()
     st.pyplot(fig, width="stretch")
     plt.close(fig)
@@ -661,8 +672,10 @@ def render_cycles(ctx):
         mi = molad_info(m, y)
         loc = mi["molad_utc"] + sl.JERUSALEM_MEAN_OFFSET
         rows.append({"month": fc.month_name(m, y), "חודש": fc.month_name(m, y, True), "molad (Jerusalem mean time)": loc.strftime("%a %d %b %Y %H:%M"),
-                     "true new moon (UT)": mi["conjunction_utc"].strftime("%a %d %b %Y %H:%M"),
-                     "molad − true (h)": round(mi["molad_minus_true_h"], 1)})
+                     "true new moon (UT)": (mi["conjunction_utc"].strftime("%a %d %b %Y %H:%M")
+                                            if mi["conjunction_utc"] else "outside the JPL file"),
+                     "molad − true (h)": (round(mi["molad_minus_true_h"], 1)
+                                          if mi["molad_minus_true_h"] is not None else None)})
     df = pd.DataFrame(rows)
     st.html(card("Molad versus the true new moon · מולד ומולד אמיתי",
                  "<div class='sl-muted'>The molad advances by a fixed 29 d 12 h 793 parts. The real Moon speeds up and slows "
@@ -766,7 +779,7 @@ def render_traditions(ctx):
     tz = ZoneInfo(ctx["place"]["tz"])
     this = datetime.now(tz).date().year
     gy = st.selectbox("Compare the festivals of the year", list(range(1851, 2149)), index=this - 1851, key="trad_gy")
-    fixed, obs, kar, sam = ctx["fixed"], ctx["observed"], ctx["karaite"], ctx["samaritan"]
+    obs, kar, sam = ctx["observed"], ctx["karaite"], ctx["samaritan"]
     am = gy + 3760
     sy = gy + 1638
 
@@ -856,4 +869,5 @@ def render_about(ctx):
         _, _, name = se.load()
         st.caption(f"Ephemeris in use: {name}, valid {lo:%d %b %Y} – {hi:%d %b %Y}.")
     except Exception:
+        log.warning("Ephemeris details could not be shown", exc_info=True)
         st.caption("Ephemeris not loaded.")

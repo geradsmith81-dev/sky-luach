@@ -12,8 +12,8 @@ The year number changes on 1 Tishrei.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import date, timedelta
+from dataclasses import dataclass
+from datetime import date
 from functools import lru_cache
 import math
 

@@ -43,7 +43,7 @@ from functools import lru_cache
 
 import fixed_calendar as fc
 import observed_calendar as oc
-from fixed_calendar import Holiday, HDate
+from fixed_calendar import Holiday
 
 GERIZIM = {"name": "Mount Gerizim", "lat": 32.1994, "lon": 35.2728, "elev": 881.0}
 ORDINAL = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth",

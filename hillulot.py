@@ -22,7 +22,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-import fixed_calendar as fc
 from fixed_calendar import (NISAN, IYYAR, SIVAN, TAMMUZ, AV, ELUL, TISHREI, MARHESHVAN, KISLEV, TEVET, SHEVAT,
                             ADAR, ADAR_II)
 

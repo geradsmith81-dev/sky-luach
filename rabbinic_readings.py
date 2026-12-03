@@ -88,7 +88,7 @@ import fixed_calendar as fc
 
 try:  # Hebrew portion names already used by the app
     from hebrew_names import PARSHA_HE as _PARSHA_HE
-except Exception:  # pragma: no cover
+except ImportError:  # pragma: no cover
     _PARSHA_HE = None
 
 FIRST_DATE = _dt.date(1850, 1, 1)

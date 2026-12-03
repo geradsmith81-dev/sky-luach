@@ -12,6 +12,7 @@ import karaite_calendar as kc
 import samaritan_calendar as sc
 import hillulot as hl
 from fixed_calendar import HDate, Holiday
+from sharedcore import ics
 
 FIXED = "Fixed (rabbinic)"
 OBSERVED = "Observed (sighting)"
@@ -311,12 +312,11 @@ class SamaritanView:
 
 # ----------------------------------------------------------------------------------------------
 def to_ics(holidays: list[Holiday], calname: str) -> str:
-    """All-day iCalendar events (the Hebrew day starts the evening before; noted in each event)."""
-    def esc(s: str) -> str:
-        return s.replace("\\", "\\\\").replace(";", r"\;").replace(",", r"\,").replace("\n", r"\n")
+    """All-day iCalendar events (the Hebrew day starts the evening before; noted in each event).
 
+    Text values are escaped and every line is folded to 75 octets (RFC 5545) by sharedcore.ics (DUP-14)."""
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Sky Luach//Jewish calendar//EN",
-             "CALSCALE:GREGORIAN", f"X-WR-CALNAME:{esc(calname)}"]
+             "CALSCALE:GREGORIAN", ics.text_prop("X-WR-CALNAME", calname)]
     stamp = date.today().strftime("%Y%m%dT000000Z")
     for h in holidays:
         slug = "".join(c for c in h.name.lower() if c.isalnum())[:40]
@@ -330,8 +330,8 @@ def to_ics(holidays: list[Holiday], calname: str) -> str:
                   f"DTSTAMP:{stamp}",
                   f"DTSTART;VALUE=DATE:{h.date:%Y%m%d}",
                   f"DTEND;VALUE=DATE:{(h.date + timedelta(days=1)):%Y%m%d}",
-                  f"SUMMARY:{esc(h.name)}",
-                  f"DESCRIPTION:{esc(desc)}",
+                  ics.text_prop("SUMMARY", h.name),
+                  ics.text_prop("DESCRIPTION", desc),
                   "TRANSP:TRANSPARENT", "END:VEVENT"]
     lines.append("END:VCALENDAR")
-    return "\r\n".join(lines) + "\r\n"
+    return ics.serialize(lines)

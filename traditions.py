@@ -8,7 +8,6 @@ Messianic Judaism). It is redrawn here from scratch in the app's own style - no 
 from __future__ import annotations
 
 import html
-import math
 
 import ornaments as orn
 

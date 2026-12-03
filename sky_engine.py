@@ -8,16 +8,17 @@ Astronomy from NASA JPL's DE440s planetary ephemeris (via Skyfield).
 * sunrise, sunset, nightfall (zmanim) for any place
 
 DE440s covers 1849-12-26 .. 2150-01-22. If the larger de440.bsp (1550-2650) is placed in
-ephem/, it is used instead.
+ephem/, it is used instead. Every function here keeps its computations inside the file's span:
+times outside it give no events, no rows or NaN, never an EphemerisRangeError (finding SB-008).
 """
 from __future__ import annotations
 
-import math
 import os
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
 import numpy as np
+import pandas as pd
 from skyfield import almanac
 from skyfield.api import Loader, wgs84
 
@@ -62,12 +63,37 @@ def load():
             f"({exc}). Put de440s.bsp into the 'ephem' folder.") from exc
 
 
+# Margin kept inside the file's span: light-time corrections look up to about 8.3 minutes back in time
+# (the Sun), so a request at the very first instant of the file would still fail.
+SPAN_MARGIN = timedelta(hours=1)
+
+
+@lru_cache(maxsize=1)
+def ephemeris_span() -> tuple[datetime, datetime]:
+    """First and last UTC instant that is safe to compute, SPAN_MARGIN inside the file's own span."""
+    ts, eph, _ = load()
+    jd0 = max(s.spk_segment.start_jd for s in eph.segments)
+    jd1 = min(s.spk_segment.end_jd for s in eph.segments)
+    return ts.tdb_jd(jd0).utc_datetime() + SPAN_MARGIN, ts.tdb_jd(jd1).utc_datetime() - SPAN_MARGIN
+
+
 def ephemeris_range() -> tuple[date, date]:
-    ts, eph, name = load()
-    seg = eph.segments[0].spk_segment
-    t0 = ts.tdb_jd(seg.start_jd)
-    t1 = ts.tdb_jd(seg.end_jd)
-    return t0.utc_datetime().date() + timedelta(days=1), t1.utc_datetime().date() - timedelta(days=1)
+    """First and last civil date that lies wholly inside the safe span, with at least a day to spare.
+
+    DE440s: 27 Dec 1849 to 20 Jan 2150. (Before Phase 2 the first date was 26 Dec 1849, only 41 seconds
+    after the file begins, which was too close: see SB-008.)"""
+    lo, hi = ephemeris_span()
+    return lo.date() + timedelta(days=1), hi.date() - timedelta(days=1)
+
+
+def covers(when_utc: datetime) -> bool:
+    """True when when_utc (timezone-aware) lies inside the safe span."""
+    lo, hi = ephemeris_span()
+    return lo <= when_utc <= hi
+
+
+def _inside(when_utc: list[datetime]) -> np.ndarray:
+    return np.array([covers(w) for w in when_utc], dtype=bool)
 
 
 def bodies():
@@ -116,20 +142,28 @@ def seasons(start: date, end: date) -> list[tuple[datetime, int]]:
 
 
 def moon_illumination(when_utc: list[datetime]) -> np.ndarray:
-    """Illuminated fraction of the Moon (geocentric) at the given UTC datetimes."""
+    """Illuminated fraction of the Moon (geocentric) at the given UTC datetimes (NaN outside the file)."""
     ts, eph, earth, sun, moon = bodies()
-    t = ts.from_datetimes(when_utc)
-    return almanac.fraction_illuminated(eph, "moon", t)
+    ok = _inside(when_utc)
+    out = np.full(len(when_utc), np.nan)
+    if ok.any():
+        t = ts.from_datetimes([w for w, k in zip(when_utc, ok) if k])
+        out[ok] = almanac.fraction_illuminated(eph, "moon", t)
+    return out
 
 
 def moon_elongation(when_utc: list[datetime]) -> np.ndarray:
-    """Moon minus Sun apparent ecliptic longitude, 0..360 deg (0 new, 180 full)."""
+    """Moon minus Sun apparent ecliptic longitude, 0..360 deg (0 new, 180 full; NaN outside the file)."""
     ts, eph, earth, sun, moon = bodies()
-    t = ts.from_datetimes(when_utc)
-    e = earth.at(t)
-    _, ls, _ = e.observe(sun).apparent().frame_latlon(_ecliptic_of_date())
-    _, lm, _ = e.observe(moon).apparent().frame_latlon(_ecliptic_of_date())
-    return (lm.degrees - ls.degrees) % 360.0
+    ok = _inside(when_utc)
+    out = np.full(len(when_utc), np.nan)
+    if ok.any():
+        t = ts.from_datetimes([w for w, k in zip(when_utc, ok) if k])
+        e = earth.at(t)
+        _, ls, _ = e.observe(sun).apparent().frame_latlon(_ecliptic_of_date())
+        _, lm, _ = e.observe(moon).apparent().frame_latlon(_ecliptic_of_date())
+        out[ok] = (lm.degrees - ls.degrees) % 360.0
+    return out
 
 
 def _ecliptic_of_date():
@@ -147,8 +181,13 @@ def _observer(lat, lon, elev=0.0):
 def sun_events(lat: float, lon: float, start_utc: datetime, end_utc: datetime,
                horizon: float = -0.8333) -> tuple[list[datetime], list[datetime]]:
     """Sunrises and sunsets (UTC) with the Sun's centre at `horizon` degrees
-    (-0.8333 = upper limb on a sea-level horizon with standard refraction)."""
+    (-0.8333 = upper limb on a sea-level horizon with standard refraction).
+    The interval is cut to the ephemeris span; nothing is returned for the part outside it."""
     ts, eph, earth, sun, moon = bodies()
+    lo, hi = ephemeris_span()
+    start_utc, end_utc = max(start_utc, lo), min(end_utc, hi)
+    if start_utc >= end_utc:
+        return [], []
     obs = earth + _observer(lat, lon)
     t0, t1 = ts.from_datetime(start_utc), ts.from_datetime(end_utc)
     tr, yr = almanac.find_risings(obs, sun, t0, t1, horizon_degrees=horizon)
@@ -160,9 +199,14 @@ def sun_events(lat: float, lon: float, start_utc: datetime, end_utc: datetime,
 
 def zmanim_for_days(lat: float, lon: float, tzname: str, days: list[date],
                     candle_minutes: int = 18, nightfall_deg: float = -8.5) -> list[dict]:
-    """Sunrise, sunset, nightfall (tzeit, Sun at -8.5 deg) and candle lighting for local days."""
+    """Sunrise, sunset, nightfall (tzeit, Sun at -8.5 deg) and candle lighting for local days.
+
+    Days outside ephemeris_range() get no row (finding SB-008: the first and last months of the fixed
+    calendar reach beyond the JPL file)."""
     from zoneinfo import ZoneInfo
     tz = ZoneInfo(tzname)
+    lo, hi = ephemeris_range()
+    days = [d for d in days if lo <= d <= hi]
     if not days:
         return []
     d0, d1 = min(days), max(days)
@@ -254,14 +298,13 @@ ODEH_TEXT = {"A": "visible to the naked eye", "B": "visible with optical aid; ma
 
 
 def crescent_table(start: date, end: date, place: dict = JERUSALEM, days_before: int = 1,
-                   days_after: int = 3) -> "pandas.DataFrame":
+                   days_after: int = 3) -> pd.DataFrame:
     """Crescent parameters on each evening from `days_before` before to `days_after` after every
     new moon between start and end, for `place` (default Jerusalem).
     Best time Tb = sunset + 4/9 x lag (Yallop). Columns:
     conj_utc, evening (local civil date of the sunset), sunset_utc, moonset_utc, lag_min,
     best_utc, age_h (at best time), moon_alt_sunset, arcl, arcv, daz, w (Yallop, arcmin), q,
     yallop, arcl_topo, arcv_topo, w_topo, v (Odeh), odeh."""
-    import pandas as pd
     from zoneinfo import ZoneInfo
     ts, eph, earth, sun, moon = bodies()
     tz = ZoneInfo(place["tz"])
@@ -298,10 +341,14 @@ def crescent_table(start: date, end: date, place: dict = JERUSALEM, days_before:
     ms_prev = np.array([r[4] for r in rows])
 
     t_set = ts.tt_jd(s_tt)
-    moon_alt_set = obs.at(t_set).observe(moon).apparent().altaz()[0].degrees
-    # Moon sets after the Sun if it is above the horizon at sunset and the next moonset is
-    # within ~half a day; otherwise the lag is negative (it set before the Sun).
-    lag_days = np.where(moon_alt_set > -0.8, ms_next - s_tt, ms_prev - s_tt)
+    alt_set, _, dist_set = obs.at(t_set).observe(moon).apparent().altaz()
+    moon_alt_set = alt_set.degrees
+    # The Moon sets after the Sun if, at sunset, it is still above its own setting horizon: the one that
+    # almanac.find_settings uses for the moonsets above (34' of refraction plus the Moon's semi-diameter,
+    # from its distance). A fixed -0.8 deg disagreed with it on 8 of 18,555 evenings 1850-2150, when the
+    # Moon set within 12 seconds after the Sun (finding DUP-18; no visibility decision changed).
+    moon_horizon = -34.0 / 60.0 - np.degrees(MOON_RADIUS_KM / dist_set.km)     # as skyfield's own
+    lag_days = np.where(moon_alt_set > moon_horizon, ms_next - s_tt, ms_prev - s_tt)
     lag_days = np.where(np.abs(lag_days) < 0.6, lag_days, np.nan)
     best_tt = s_tt + np.where(lag_days > 0, 4.0 / 9.0 * lag_days, 0.0)
     t_best = ts.tt_jd(best_tt)

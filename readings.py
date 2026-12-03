@@ -16,12 +16,14 @@ import gzip
 import html
 import importlib
 import json
+import logging
 import os
 import re
 from datetime import date, timedelta
 from functools import lru_cache
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+log = logging.getLogger("skyluach.readings")
 TEXT_DIR = os.path.join(HERE, "data", "readings")
 TEXT_FILES = {"mt": "torah_mt.json.gz", "sp": "torah_sp.json.gz"}
 BOOK_HE = {"Genesis": "בראשית", "Exodus": "שמות", "Leviticus": "ויקרא", "Numbers": "במדבר", "Deuteronomy": "דברים"}
@@ -48,7 +50,8 @@ def _module_for(kind: str):
         return None
     try:
         return importlib.import_module(name)
-    except Exception:
+    except ImportError:
+        log.warning("Reading module %s could not be loaded", name, exc_info=True)
         return None
 
 
@@ -66,7 +69,8 @@ def reading_for(view, d: date) -> dict | None:
         if view.kind in (cv.OBSERVED, cv.PRETEMPLE):
             return mod.reading_for_shabbat(d, getattr(view, "cal", None), **TRIENNIAL_OPTS)
         return mod.reading_for_shabbat(d, getattr(view, "cal", None))
-    except Exception:
+    except Exception:          # one missing reading must not stop the page; the log keeps the reason
+        log.warning("No Torah reading for %s on %s", view.kind, d, exc_info=True)
         return None
 
 

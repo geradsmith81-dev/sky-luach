@@ -93,6 +93,7 @@ return None, because the next First Month is not in the table.
 from __future__ import annotations
 
 import datetime as _dt
+import logging
 from functools import lru_cache
 
 PORTIONS = [
@@ -356,7 +357,8 @@ def reading_for_shabbat(d, cal=None, **opts):
     _CALS[id(cal)] = cal
     try:
         c = cal.cycle_of(d)
-    except Exception:
+    except Exception:          # outside the reconstructed cycles: no reading, and the reason is logged
+        logging.getLogger("skyluach.readings").warning("Samaritan cycle not found for %s", d, exc_info=True)
         c = None
     if c is None:
         return None

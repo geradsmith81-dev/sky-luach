@@ -59,7 +59,6 @@ def palmette(cx, base_y, size=1.0, color=GOLD, accent=TEKHELET) -> str:
     for k in range(-3, 4):
         a = math.radians(-90 + k * 19)
         L = (17 - abs(k) * 1.4) * size
-        x2, y2 = cx + L * math.cos(a), base_y - 4 * size + L * math.sin(a)
         mx, my = cx + 0.55 * L * math.cos(a), base_y - 4 * size + 0.55 * L * math.sin(a)
         rot = math.degrees(a)
         out.append(f"<ellipse cx='{mx:.1f}' cy='{my:.1f}' rx='{0.5 * L:.1f}' ry='{2.3 * size:.1f}' "

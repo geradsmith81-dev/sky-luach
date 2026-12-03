@@ -6,6 +6,7 @@ The molad and the tekufot are reckoned in Jerusalem local mean time (traditional
 """
 from __future__ import annotations
 
+import math
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
@@ -31,11 +32,21 @@ def _conj_near(day: date) -> tuple[datetime, ...]:
 
 
 def molad_vs_conjunction(month: int, year: int) -> dict:
-    """The molad of a fixed-calendar month and the true (JPL) conjunction nearest to it."""
+    """The molad of a fixed-calendar month and the true (JPL) conjunction nearest to it.
+
+    conjunction_utc and molad_minus_true_h are None when the true new moon cannot be found because it lies
+    outside the JPL file (the first month of the fixed view, Tevet 5610; finding SB-008). The two are at most
+    about 16 hours apart, so a conjunction further away than two days is not this month's."""
     m = molad_utc(month, year)
-    conj = min(_conj_near(m.date()), key=lambda c: abs((c - m).total_seconds()))
+    conj = None
+    if se.covers(m - timedelta(days=2)) and se.covers(m + timedelta(days=2)):
+        near = _conj_near(m.date())
+        if near:
+            c = min(near, key=lambda c: abs((c - m).total_seconds()))
+            if abs(c - m) < timedelta(days=2):
+                conj = c
     return {"molad_utc": m, "conjunction_utc": conj,
-            "molad_minus_true_h": (m - conj).total_seconds() / 3600.0,
+            "molad_minus_true_h": (m - conj).total_seconds() / 3600.0 if conj else None,
             "molad_traditional": fc.molad_traditional(month, year)}
 
 
@@ -58,14 +69,16 @@ PHASE_NAMES = ["New moon", "First quarter", "Full moon", "Last quarter"]
 
 
 def moon_phase_days(days: list[date], tzname: str) -> dict[date, dict]:
-    """Moon illumination at local 8 pm and the principal phases (local dates) for each day."""
+    """Moon illumination at local 8 pm and the principal phases (local dates) for each day.
+    Days outside the JPL file are left out (finding SB-008)."""
     from zoneinfo import ZoneInfo
     tz = ZoneInfo(tzname)
     when = [datetime(d.year, d.month, d.day, 20, tzinfo=tz).astimezone(timezone.utc) for d in days]
     illum = se.moon_illumination(when)
     elong = se.moon_elongation(when)
     out = {d: {"illum": float(i), "elong": float(e), "event": None, "event_time": None}
-           for d, i, e in zip(days, illum, elong)}
+           for d, i, e in zip(days, illum, elong) if not (math.isnan(i) or math.isnan(e))}
+    days = list(out)
     if days:
         for t, ph in se.moon_phase_events(min(days) - timedelta(days=1), max(days) + timedelta(days=2)):
             ld = t.astimezone(tz)

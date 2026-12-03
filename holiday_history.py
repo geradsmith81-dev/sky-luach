@@ -6,6 +6,7 @@ archaeological link is debated, the text says so.
 from __future__ import annotations
 
 import html
+import logging
 
 H = {
     "rosh_hashanah": ("Rosh Hashanah", "ראש השנה",
@@ -294,8 +295,8 @@ try:
     H.update(_hH)
     PLACE = _hl.PLACE
     _RULES[:0] = _hR
-except Exception:      # the calendar still works without the hillula module
-    pass
+except Exception:      # the calendar still works without the hillula module, but say why
+    logging.getLogger("skyluach.holiday_history").warning("Hillula histories could not be loaded", exc_info=True)
 
 
 def key_for(name: str) -> str | None:

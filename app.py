@@ -2,6 +2,7 @@
 
 Run:  streamlit run app.py
 """
+import logging
 import os
 import sys
 
@@ -20,7 +21,6 @@ dk.require_password(st)
 
 import calendars as cv  # noqa: E402
 import device  # noqa: E402
-import hebrew_names as hn  # noqa: E402
 import observed_calendar as oc  # noqa: E402
 import pretemple_calendar as ptc  # noqa: E402
 import samaritan_calendar as smc  # noqa: E402
@@ -68,7 +68,8 @@ def samaritan_view(rule, floor):
 def _browser_tz():
     try:
         return st.context.timezone
-    except Exception:
+    except Exception:          # no browser context (tests) or an older Streamlit: use the starting place
+        logging.getLogger("skyluach.app").debug("Browser time zone not available", exc_info=True)
         return None
 
 
